@@ -1,0 +1,18 @@
+{
+  "name": "fyers-terminal-backend",
+  "version": "1.0.0",
+  "description": "Node.js backend that handles Fyers OAuth, token storage, and serves market data to the Next.js frontend",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "fyers-api-v3": "^2.5.0",
+    "node-cron": "^3.0.3"
+  }
+}
