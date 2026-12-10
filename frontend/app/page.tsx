@@ -11,6 +11,8 @@ import {
   ExposureRow,
 } from "./OiCharts";
 import { WallProfileChart } from "./WallProfileChart";
+import { MarketStructureChart } from "./MarketStructureChart";
+import { TrapDetectorChart } from "./TrapDetectorChart";
 
 const BACKEND_URL =
   process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
@@ -43,7 +45,7 @@ type OptionChainData = {
 
 type Snapshot = { time: number; oi: Record<string, number> };
 
-const REFRESH_SECONDS = 5;
+const REFRESH_SECONDS = 10;
 const STRIKES_EACH_SIDE = 4; // 4 up + 4 down + ATM = 9 strikes
 const DELTA_MINUTES = 5;
 const HISTORY_KEY = "nifty-oi-history-v1";
@@ -379,8 +381,23 @@ export default function Home() {
 
         {chartRows.length > 0 && (
           <div className="mb-6 flex flex-col gap-6">
-            <OiAndChangeChart
-              rows={chartRows}
+
+
+            <WallProfileChart
+              allHistory={historyRef.current}
+              currentOi={latestSnap?.oi || {}}
+              spotPrice={spotPrice}
+              atmStrike={atmStrike}
+            />
+
+            <TrapDetectorChart
+              allHistory={historyRef.current}
+              atmStrike={atmStrike}
+              spotPrice={spotPrice}
+            />
+
+            <MarketStructureChart
+              allHistory={historyRef.current}
               spotPrice={spotPrice}
               atmStrike={atmStrike}
             />
@@ -393,24 +410,30 @@ export default function Home() {
               ready={deltaReady}
               collected={collectedMin}
             />
-            <WallProfileChart
-              allHistory={historyRef.current}
-              currentOi={latestSnap?.oi || {}}
-              spotPrice={spotPrice}
-              atmStrike={atmStrike}
-            />
 
-            <OiChangeOnlyChart
-              rows={chartRows}
-              spotPrice={spotPrice}
-              atmStrike={atmStrike}
-            />
 
             <SmartFlowSignalChart
               rows={chartRows}
               spotPrice={spotPrice}
               atmStrike={atmStrike}
             />
+
+            <TrapDetectorChart
+              allHistory={historyRef.current}
+              atmStrike={atmStrike}
+              spotPrice={spotPrice}
+            />
+
+            {/* <OiChangeOnlyChart
+              rows={chartRows}
+              spotPrice={spotPrice}
+              atmStrike={atmStrike}
+            /> */}
+            {/* <OiAndChangeChart
+              rows={chartRows}
+              spotPrice={spotPrice}
+              atmStrike={atmStrike}
+            /> */}
 
           </div>
         )}

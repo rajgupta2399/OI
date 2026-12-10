@@ -41,7 +41,9 @@ export const WallProfileChart = memo(function WallProfileChart({
   const history = allHistory;
   const [windowMinutes, setWindowMinutes] = useState(10);
   const [depthStrikes, setDepthStrikes] = useState(depth);
-
+  const REFRESH_SECONDS = 10;
+  const [secondsToNextRefresh, setSecondsToNextRefresh] =
+    useState(REFRESH_SECONDS);
   const lookbackOptions = [5, 10, 15, 20, 30];
   const depthOptions = [2, 3, 4, 5];
 
@@ -249,9 +251,8 @@ export const WallProfileChart = memo(function WallProfileChart({
                   <div className="relative h-8 flex items-center justify-end">
                     {d.peNet !== 0 && (
                       <div
-                        className={`h-full rounded-l transition-all duration-300 flex items-center justify-end pr-2 ${
-                          d.peNet > 0 ? "bg-gradient-to-r from-green-600 to-green-400" : "bg-gradient-to-r from-red-600 to-red-400"
-                        }`}
+                        className={`h-full rounded-l transition-all duration-300 flex items-center justify-end pr-2 ${d.peNet > 0 ? "bg-gradient-to-r from-green-600 to-green-400" : "bg-gradient-to-r from-red-600 to-red-400"
+                          }`}
                         style={{
                           width: `${Math.min(Math.abs(d.peNet) / maxVal * 100, 100)}%`,
                           minWidth: Math.abs(d.peNet) > 0 ? "8px" : "0",
@@ -260,7 +261,7 @@ export const WallProfileChart = memo(function WallProfileChart({
                       />
                     )}
                     <span className="absolute right-2 z-10 bg-black/70 backdrop-blur text-white text-xs font-mono font-medium px-2 py-0.5 rounded shadow-sm pointer-events-none">
-                      {fmt(d.peAdded)}A / {fmt(d.peClosed)}C
+                      {fmt(d.peAdded)}A / {fmt(d.peClosed)}C / {fmt(d.peNet)}
                     </span>
                   </div>
                 </td>
@@ -281,9 +282,8 @@ export const WallProfileChart = memo(function WallProfileChart({
                   <div className="relative h-8 flex items-center justify-start">
                     {d.ceNet !== 0 && (
                       <div
-                        className={`h-full rounded-r transition-all duration-300 flex items-center justify-start pl-2 ${
-                          d.ceNet > 0 ? "bg-gradient-to-r from-red-600 to-red-400" : "bg-gradient-to-r from-green-600 to-green-400"
-                        }`}
+                        className={`h-full rounded-r transition-all duration-300 flex items-center justify-start pl-2 ${d.ceNet > 0 ? "bg-gradient-to-r from-red-600 to-red-400" : "bg-gradient-to-r from-green-600 to-green-400"
+                          }`}
                         style={{
                           width: `${Math.min(Math.abs(d.ceNet) / maxVal * 100, 100)}%`,
                           minWidth: Math.abs(d.ceNet) > 0 ? "8px" : "0",
@@ -292,7 +292,7 @@ export const WallProfileChart = memo(function WallProfileChart({
                       />
                     )}
                     <span className="absolute left-2 z-10 bg-black/70 backdrop-blur text-white text-xs font-mono font-medium px-2 py-0.5 rounded shadow-sm pointer-events-none">
-                      {fmt(d.ceAdded)}A / {fmt(d.ceClosed)}C
+                      {fmt(d.ceAdded)}A / {fmt(d.ceClosed)}C / {fmt(d.ceNet)}
                     </span>
                   </div>
                 </td>
