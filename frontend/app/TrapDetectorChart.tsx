@@ -137,10 +137,12 @@ export const TrapDetectorChart = memo(function TrapDetectorChart({
     });
   }, [history, windowMinutes, atmStrike, strikeStep, depthStrikes]);
 
-  // Aggregate net OI across ALL visible strikes (ATM + ITM + OTM) for PE & CE.
+  // Aggregate net OI across 1 ATM + 2 ITM + 2 OTM strikes (5 strikes total).
   // Shown only on the ATM row, e.g. "PE: 2.10L / CE: -1.4L".
-  const totalPeNet = rows.reduce((s, d) => s + d.peNet, 0);
-  const totalCeNet = rows.reduce((s, d) => s + d.ceNet, 0);
+  const atmIdx = rows.findIndex(r => r.isATM);
+  const subset = atmIdx !== -1 ? rows.slice(Math.max(0, atmIdx - 2), Math.min(rows.length, atmIdx + 3)) : [];
+  const totalPeNet = subset.reduce((s, d) => s + d.peNet, 0);
+  const totalCeNet = subset.reduce((s, d) => s + d.ceNet, 0);
 
   if (!atmStrike || spotPrice === undefined) {
     return (

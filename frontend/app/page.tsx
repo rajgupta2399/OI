@@ -13,6 +13,8 @@ import {
 import { WallProfileChart } from "./WallProfileChart";
 import { MarketStructureChart } from "./MarketStructureChart";
 import { TrapDetectorChart } from "./TrapDetectorChart";
+import MorningBiasHub from "./MorningBiasHub";
+import { MarketDepthView } from "./MarketDepthView";
 
 const BACKEND_URL =
   process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
@@ -88,6 +90,7 @@ export default function Home() {
     try {
       setError(null);
       const res = await fetch(
+        // `${BACKEND_URL}/api/option-chain?symbol=NSE:NIFTY26DECFUT&strikecount=15`
         `${BACKEND_URL}/api/option-chain?symbol=NSE:NIFTY50-INDEX&strikecount=15`
 
         // NIFTYBANK-INDEX
@@ -383,6 +386,8 @@ export default function Home() {
           <div className="mb-6 flex flex-col gap-6">
 
 
+
+
             <WallProfileChart
               allHistory={historyRef.current}
               currentOi={latestSnap?.oi || {}}
@@ -396,44 +401,50 @@ export default function Home() {
               spotPrice={spotPrice}
             />
 
-            <MarketStructureChart
-              allHistory={historyRef.current}
+            <OiAndChangeChart
+              rows={chartRows}
               spotPrice={spotPrice}
               atmStrike={atmStrike}
             />
 
-            <DeltaChart
+            {/* <MorningBiasHub
+              allHistory={historyRef.current}
+              spotPrice={spotPrice}
+              atmStrike={atmStrike}
+            /> */}
+            {/* <DeltaChart
               rows={deltaRows}
               spotPrice={spotPrice}
               atmStrike={atmStrike}
               minutes={DELTA_MINUTES}
               ready={deltaReady}
               collected={collectedMin}
-            />
+            /> */}
+            {/* 
+            <MarketStructureChart
+              allHistory={historyRef.current}
+              spotPrice={spotPrice}
+              atmStrike={atmStrike}
+            /> */}
 
-
-            <SmartFlowSignalChart
+            {/* <SmartFlowSignalChart
               rows={chartRows}
               spotPrice={spotPrice}
               atmStrike={atmStrike}
-            />
+            /> */}
 
-            <TrapDetectorChart
-              allHistory={historyRef.current}
-              atmStrike={atmStrike}
+
+            {/* <MarketDepthView
+              data={data}
               spotPrice={spotPrice}
-            />
+            /> */}
 
             {/* <OiChangeOnlyChart
               rows={chartRows}
               spotPrice={spotPrice}
               atmStrike={atmStrike}
             /> */}
-            {/* <OiAndChangeChart
-              rows={chartRows}
-              spotPrice={spotPrice}
-              atmStrike={atmStrike}
-            /> */}
+
 
           </div>
         )}
