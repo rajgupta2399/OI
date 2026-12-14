@@ -230,117 +230,117 @@ export const DeltaChart = memo(function DeltaChart({
 });
 
 // ---------- Chart 7: SmartFlow Signal Matrix ----------
-export type SmartFlowData = {
-  strike: number;
-  label: string;
-  isATM: boolean;
-  gex: number;
-  conviction: number;
-  ivSkew: number;
-  pcr: number;
-  score: number;
-  signal: string | null;
-};
+// export type SmartFlowData = {
+//   strike: number;
+//   label: string;
+//   isATM: boolean;
+//   gex: number;
+//   conviction: number;
+//   ivSkew: number;
+//   pcr: number;
+//   score: number;
+//   signal: string | null;
+// };
 
-export const SmartFlowSignalChart = memo(function SmartFlowSignalChart({
-  rows,
-  spotPrice,
-  atmStrike,
-}: {
-  rows: any[];
-  spotPrice?: number;
-  atmStrike: number | null;
-}) {
-  if (!spotPrice || !atmStrike || rows.length === 0) {
-    return (
-      <Shell title="Chart 7 - SmartFlow Signal Matrix">
-        <div className="flex h-[300px] items-center justify-center text-zinc-500">
-          Waiting for spot &amp; ATM...
-        </div>
-      </Shell>
-    );
-  }
+// export const SmartFlowSignalChart = memo(function SmartFlowSignalChart({
+//   rows,
+//   spotPrice,
+//   atmStrike,
+// }: {
+//   rows: any[];
+//   spotPrice?: number;
+//   atmStrike: number | null;
+// }) {
+//   if (!spotPrice || !atmStrike || rows.length === 0) {
+//     return (
+//       <Shell title="Chart 7 - SmartFlow Signal Matrix">
+//         <div className="flex h-[300px] items-center justify-center text-zinc-500">
+//           Waiting for spot &amp; ATM...
+//         </div>
+//       </Shell>
+//     );
+//   }
 
-  const contractMultiplier = 50;
-  const gex = (gamma: number | null, oi: number | null) =>
-    gamma && oi ? gamma * oi * spotPrice! * spotPrice! * contractMultiplier * 0.01 : 0;
-  const sign = (n: number | null) => (n === null || n === 0 ? 0 : n > 0 ? 1 : -1);
+//   const contractMultiplier = 50;
+//   const gex = (gamma: number | null, oi: number | null) =>
+//     gamma && oi ? gamma * oi * spotPrice! * spotPrice! * contractMultiplier * 0.01 : 0;
+//   const sign = (n: number | null) => (n === null || n === 0 ? 0 : n > 0 ? 1 : -1);
 
-  const perStrike = rows.map((r) => {
-    const ceGamma = r.ceGamma ?? 0;
-    const peGamma = r.peGamma ?? 0;
-    const ceOi = r.ceOi ?? 0;
-    const peOi = r.peOi ?? 0;
-    const ceOich = r.ceOich ?? 0;
-    const peOich = r.peOich ?? 0;
-    const gexNet = gex(ceGamma, ceOi) - gex(peGamma, peOi);
-    const spotMove = sign(spotPrice - atmStrike);
-    const conviction = (sign(ceOich) * spotMove * Math.abs(ceOich) / 1000) + (sign(peOich) * spotMove * Math.abs(peOich) / 1000);
-    const ivSkew = r.ceIv !== null && r.peIv !== null ? r.peIv - r.ceIv : (peOi - ceOi) / 1000;
-    const pcr = ceOi > 0 ? peOi / ceOi : 0;
+//   const perStrike = rows.map((r) => {
+//     const ceGamma = r.ceGamma ?? 0;
+//     const peGamma = r.peGamma ?? 0;
+//     const ceOi = r.ceOi ?? 0;
+//     const peOi = r.peOi ?? 0;
+//     const ceOich = r.ceOich ?? 0;
+//     const peOich = r.peOich ?? 0;
+//     const gexNet = gex(ceGamma, ceOi) - gex(peGamma, peOi);
+//     const spotMove = sign(spotPrice - atmStrike);
+//     const conviction = (sign(ceOich) * spotMove * Math.abs(ceOich) / 1000) + (sign(peOich) * spotMove * Math.abs(peOich) / 1000);
+//     const ivSkew = r.ceIv !== null && r.peIv !== null ? r.peIv - r.ceIv : (peOi - ceOi) / 1000;
+//     const pcr = ceOi > 0 ? peOi / ceOi : 0;
 
-    let score = 0;
-    const gexNorm = gexNet / 1_000_000_000;
-    if (gexNorm > 50 && r.strike > spotPrice) score += 25;
-    if (gexNorm < -50 && r.strike < spotPrice) score += 25;
-    if (gexNorm < -50 && r.strike > spotPrice) score -= 25;
-    if (gexNorm > 50 && r.strike < spotPrice) score -= 25;
-    if (conviction > 10 && r.strike > spotPrice) score += 25;
-    if (conviction < -10 && r.strike < spotPrice) score += 25;
-    if (ivSkew < -5 && r.strike > spotPrice) score += 25;
-    if (ivSkew > 5 && r.strike < spotPrice) score += 25;
-    if (pcr > 1.2 && r.strike < spotPrice) score += 25;
-    if (pcr < 0.8 && r.strike > spotPrice) score += 25;
-    if (spotPrice > atmStrike && r.strike >= spotPrice) score += 25;
-    if (spotPrice < atmStrike && r.strike <= spotPrice) score -= 25;
+//     let score = 0;
+//     const gexNorm = gexNet / 1_000_000_000;
+//     if (gexNorm > 50 && r.strike > spotPrice) score += 25;
+//     if (gexNorm < -50 && r.strike < spotPrice) score += 25;
+//     if (gexNorm < -50 && r.strike > spotPrice) score -= 25;
+//     if (gexNorm > 50 && r.strike < spotPrice) score -= 25;
+//     if (conviction > 10 && r.strike > spotPrice) score += 25;
+//     if (conviction < -10 && r.strike < spotPrice) score += 25;
+//     if (ivSkew < -5 && r.strike > spotPrice) score += 25;
+//     if (ivSkew > 5 && r.strike < spotPrice) score += 25;
+//     if (pcr > 1.2 && r.strike < spotPrice) score += 25;
+//     if (pcr < 0.8 && r.strike > spotPrice) score += 25;
+//     if (spotPrice > atmStrike && r.strike >= spotPrice) score += 25;
+//     if (spotPrice < atmStrike && r.strike <= spotPrice) score -= 25;
 
-    score = Math.max(-100, Math.min(100, score));
-    let signal: string | null = null;
-    if (score >= 40 && spotPrice > atmStrike) signal = "BUY";
-    else if (score <= -40 && spotPrice < atmStrike) signal = "SELL";
-    else if (score >= 30 && r.strike > spotPrice && gexNorm > 0) signal = "RESIST";
-    else if (score <= -30 && r.strike < spotPrice && gexNorm < 0) signal = "SUPPORT";
-    else signal = "—";
+//     score = Math.max(-100, Math.min(100, score));
+//     let signal: string | null = null;
+//     if (score >= 40 && spotPrice > atmStrike) signal = "BUY";
+//     else if (score <= -40 && spotPrice < atmStrike) signal = "SELL";
+//     else if (score >= 30 && r.strike > spotPrice && gexNorm > 0) signal = "RESIST";
+//     else if (score <= -30 && r.strike < spotPrice && gexNorm < 0) signal = "SUPPORT";
+//     else signal = "—";
 
-    return { strike: r.strike, label: `${r.strike}`, isATM: r.strike === atmStrike, gex: gexNorm, conviction, ivSkew, pcr, score, signal };
-  });
+//     return { strike: r.strike, label: `${r.strike}`, isATM: r.strike === atmStrike, gex: gexNorm, conviction, ivSkew, pcr, score, signal };
+//   });
 
-  const totalScore = perStrike.reduce((s, d) => s + d.score, 0) / perStrike.length;
-  const badge = totalScore >= 30 ? "BULLISH_SIGNAL" : totalScore <= -30 ? "BEARISH_SIGNAL" : "NEUTRAL";
-  const badgeStyle = badge === "BULLISH_SIGNAL" ? "bg-green-100 text-green-800" : badge === "BEARISH_SIGNAL" ? "bg-red-100 text-red-800" : "bg-zinc-200 text-zinc-700";
+//   const totalScore = perStrike.reduce((s, d) => s + d.score, 0) / perStrike.length;
+//   const badge = totalScore >= 30 ? "BULLISH_SIGNAL" : totalScore <= -30 ? "BEARISH_SIGNAL" : "NEUTRAL";
+//   const badgeStyle = badge === "BULLISH_SIGNAL" ? "bg-green-100 text-green-800" : badge === "BEARISH_SIGNAL" ? "bg-red-100 text-red-800" : "bg-zinc-200 text-zinc-700";
 
-  return (
-    <Shell title="Chart 7 - SmartFlow Signal Matrix">
-      <div className="mb-3 flex items-center gap-4 text-sm">
-        <span className={`px-3 py-1 rounded-full font-semibold ${badgeStyle}`}>{badge}</span>
-        {spotPrice !== undefined && <span className="text-zinc-500 dark:text-zinc-400">Spot {spotPrice.toFixed(2)}</span>}
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[700px] border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-zinc-200 dark:border-zinc-800">
-              <th className="w-20 text-left py-2 px-3 font-medium text-zinc-500">Strike</th>
-              <th className="w-24 text-left py-2 px-3 font-medium text-zinc-500">GEX (B)</th>
-              <th className="w-24 text-left py-2 px-3 font-medium text-zinc-500">Flow</th>
-              <th className="w-20 text-left py-2 px-3 font-medium text-zinc-500">PCR</th>
-              <th className="w-32 text-left py-2 px-3 font-medium text-zinc-500">Signal</th>
-            </tr>
-          </thead>
-          <tbody>
-            {perStrike.map((d) => (
-              <tr key={d.strike} className={`border-b border-zinc-100 dark:border-zinc-800/50 ${d.isATM ? "bg-zinc-50 dark:bg-zinc-900/50" : ""}`}>
-                <td className="py-2 px-3 font-mono font-medium text-zinc-700 dark:text-zinc-300">{d.label} {d.isATM && <span className="text-xs text-blue-500 ml-1">ATM</span>}</td>
-                <td className="py-2 px-3 font-mono text-zinc-700 dark:text-zinc-300">{d.gex.toFixed(1)}</td>
-                <td className="py-2 px-3 font-mono text-zinc-700 dark:text-zinc-300">{d.conviction.toFixed(0)}</td>
-                <td className="py-2 px-3 font-mono text-zinc-700 dark:text-zinc-300">{d.pcr.toFixed(1)}</td>
-                <td className="py-2 px-3 font-bold">
-                  <span className={d.signal === "BUY" ? "text-green-600" : d.signal === "SELL" ? "text-red-600" : "text-zinc-400"}>&#160;{d.signal}&#160;</span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Shell>
-  );
-});
+//   return (
+//     <Shell title="Chart 7 - SmartFlow Signal Matrix">
+//       <div className="mb-3 flex items-center gap-4 text-sm">
+//         <span className={`px-3 py-1 rounded-full font-semibold ${badgeStyle}`}>{badge}</span>
+//         {spotPrice !== undefined && <span className="text-zinc-500 dark:text-zinc-400">Spot {spotPrice.toFixed(2)}</span>}
+//       </div>
+//       <div className="overflow-x-auto">
+//         <table className="w-full min-w-[700px] border-collapse text-sm">
+//           <thead>
+//             <tr className="border-b border-zinc-200 dark:border-zinc-800">
+//               <th className="w-20 text-left py-2 px-3 font-medium text-zinc-500">Strike</th>
+//               <th className="w-24 text-left py-2 px-3 font-medium text-zinc-500">GEX (B)</th>
+//               <th className="w-24 text-left py-2 px-3 font-medium text-zinc-500">Flow</th>
+//               <th className="w-20 text-left py-2 px-3 font-medium text-zinc-500">PCR</th>
+//               <th className="w-32 text-left py-2 px-3 font-medium text-zinc-500">Signal</th>
+//             </tr>
+//           </thead>
+//           <tbody>
+//             {perStrike.map((d) => (
+//               <tr key={d.strike} className={`border-b border-zinc-100 dark:border-zinc-800/50 ${d.isATM ? "bg-zinc-50 dark:bg-zinc-900/50" : ""}`}>
+//                 <td className="py-2 px-3 font-mono font-medium text-zinc-700 dark:text-zinc-300">{d.label} {d.isATM && <span className="text-xs text-blue-500 ml-1">ATM</span>}</td>
+//                 <td className="py-2 px-3 font-mono text-zinc-700 dark:text-zinc-300">{d.gex.toFixed(1)}</td>
+//                 <td className="py-2 px-3 font-mono text-zinc-700 dark:text-zinc-300">{d.conviction.toFixed(0)}</td>
+//                 <td className="py-2 px-3 font-mono text-zinc-700 dark:text-zinc-300">{d.pcr.toFixed(1)}</td>
+//                 <td className="py-2 px-3 font-bold">
+//                   <span className={d.signal === "BUY" ? "text-green-600" : d.signal === "SELL" ? "text-red-600" : "text-zinc-400"}>&#160;{d.signal}&#160;</span>
+//                 </td>
+//               </tr>
+//             ))}
+//           </tbody>
+//         </table>
+//       </div>
+//     </Shell>
+//   );
+// });

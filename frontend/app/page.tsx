@@ -5,7 +5,7 @@ import {
   OiAndChangeChart,
   OiChangeOnlyChart,
   DeltaChart,
-  SmartFlowSignalChart,
+  // SmartFlowSignalChart,
   ChartRow,
   DeltaRow,
   ExposureRow,
@@ -14,7 +14,7 @@ import { WallProfileChart } from "./WallProfileChart";
 import { MarketStructureChart } from "./MarketStructureChart";
 import { TrapDetectorChart } from "./TrapDetectorChart";
 import MorningBiasHub from "./MorningBiasHub";
-import { MarketDepthView } from "./MarketDepthView";
+import { GexDexWallChart } from "./GexDexWallChart";
 
 const BACKEND_URL =
   process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
@@ -401,6 +401,13 @@ export default function Home() {
               spotPrice={spotPrice}
             />
 
+            <GexDexWallChart
+              rows={chartRows}
+              allHistory={historyRef.current}
+              atmStrike={atmStrike}
+              spotPrice={spotPrice}
+            />
+            
             <OiAndChangeChart
               rows={chartRows}
               spotPrice={spotPrice}
@@ -431,12 +438,6 @@ export default function Home() {
               rows={chartRows}
               spotPrice={spotPrice}
               atmStrike={atmStrike}
-            /> */}
-
-
-            {/* <MarketDepthView
-              data={data}
-              spotPrice={spotPrice}
             /> */}
 
             {/* <OiChangeOnlyChart
