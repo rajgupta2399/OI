@@ -1,5 +1,12 @@
 require("dotenv").config();
 
+// Check for required environment variables
+if (!process.env.FYERS_APP_ID || !process.env.FYERS_ACCESS_TOKEN) {
+  console.error('❌ Missing required Fyers credentials in .env file');
+  console.log('Please copy .env.example to .env and add your APP_ID and ACCESS_TOKEN');
+  process.exit(1);
+}
+
 const express = require("express");
 const cors = require("cors");
 const cron = require("node-cron");
@@ -7,17 +14,31 @@ const crypto = require("crypto");
 
 const { getFyersClient } = require("./lib/fyersClient");
 const { saveToken, isTokenFresh, clearToken } = require("./lib/auth");
+// Add Redis client for real-time stock data storage
+// NOTE: getNiftySentiment/getAllStocks are module-level helpers exported by
+// redisClient (they are NOT methods on the raw redis `client` instance)
+const {
+  getNiftySentiment,
+  getNiftySentimentTier,
+  getAllStocks,
+  clearMarketData
+} = require("./lib/redisClient");
+// Initialize Fyers Socket Client for real-time Nifty 50 data
+const fyersSocketClient = require("./lib/fyersSocket");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors({ origin: process.env.FRONTEND_URL }));
+app.use(cors({ origin: process.env.FRONTEND_URL || "http://localhost:3000" }));
 // app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Holds the "state" value we send on login, so we can verify it
 // matches on the way back (CSRF protection for the OAuth flow).
 let pendingLoginState = null;
+
+// Ensure TOKEN is defined and accessible globally or within the scope
+const TOKEN = process.env.FYERS_ACCESS_TOKEN; // Use the correct environment variable
 
 // ---------------------------------------------------------------
 // GET /auth/login
@@ -160,6 +181,80 @@ app.get("/auth/status", (req, res) => {
 });
 
 // ---------------------------------------------------------------
+// GET /api/nifty-sentiment
+// Returns the current Nifty sentiment score based on heavyweights.
+// Optional ?tier=1|2|3 returns a single tier's score.
+// Default (no tier) returns the composite (all 50 stocks) plus a
+// breakdown object with each tier's individual score.
+// ---------------------------------------------------------------
+app.get("/api/nifty-sentiment", async (req, res) => {
+  try {
+    const { tier } = req.query;
+
+    // A single tier was requested — return just that one score.
+    if (tier === "1" || tier === "2" || tier === "3") {
+      const score = await getNiftySentimentTier(`tier${tier}`);
+      return res.json({
+        tier: Number(tier),
+        sentiment: score,
+        timestamp: Date.now(),
+        bullish: score > 20,
+        bearish: score < -20,
+        neutral: score >= -20 && score <= 20
+      });
+    }
+
+    // Default: composite + per-tier breakdown for the three UI tabs.
+    const [all, tier1, tier2, tier3] = await Promise.all([
+      getNiftySentiment(),
+      getNiftySentimentTier("tier1"),
+      getNiftySentimentTier("tier2"),
+      getNiftySentimentTier("tier3")
+    ]);
+    res.json({
+      sentiment: all,
+      breakdown: { tier1, tier2, tier3 },
+      timestamp: Date.now(),
+      bullish: all > 20,
+      bearish: all < -20,
+      neutral: all >= -20 && all <= 20
+    });
+  } catch (error) {
+    console.error('Error fetching Nifty sentiment:', error);
+    res.status(500).json({ error: 'Failed to fetch sentiment data' });
+  }
+});
+
+// ---------------------------------------------------------------
+// GET /api/nifty-stocks
+// Returns real-time data for all 50 Nifty stocks, each tagged with
+// its tier (1/2/3) and Nifty weightage so the UI can build three tabs.
+// ---------------------------------------------------------------
+app.get("/api/nifty-stocks", async (req, res) => {
+  try {
+    const { SYMBOL_METADATA } = fyersSocketClient;
+    const stocks = await getAllStocks();
+
+    // Attach tier + weight to each stock record.
+    const enriched = Object.fromEntries(
+      Object.entries(stocks).map(([symbol, data]) => {
+        const meta = SYMBOL_METADATA[symbol] || { tier: 0, weight: 0 };
+        return [symbol, { ...data, tier: meta.tier, weight: meta.weight }];
+      })
+    );
+
+    res.json({
+      stocks: enriched,
+      timestamp: Date.now(),
+      count: Object.keys(enriched).length
+    });
+  } catch (error) {
+    console.error('Error fetching Nifty stocks:', error);
+    res.status(500).json({ error: 'Failed to fetch stock data' });
+  }
+});
+
+// ---------------------------------------------------------------
 // GET /api/option-chain?symbol=NSE:NIFTY50-INDEX&strikecount=6
 // ---------------------------------------------------------------
 app.get("/api/option-chain", async (req, res) => {
@@ -193,20 +288,63 @@ app.get("/api/option-chain", async (req, res) => {
 });
 
 // ---------------------------------------------------------------
-// Daily reminder at 6:35 AM: clear the stored token so the app
-// clearly shows "not authenticated" until you log in again.
-// Fyers requires an actual browser login each day - this cannot
-// be fully automated without you present to log in (OTP etc.).
+// Daily cleanup at 4:00 PM: clear Redis market data
 // ---------------------------------------------------------------
-cron.schedule("35 6 * * *", () => {
-  clearToken();
-  console.log(
-    `[${new Date().toISOString()}] Daily token reset: cleared old token. ` +
-    `Visit http://localhost:${PORT}/auth/login to re-authenticate for today.`
-  );
+cron.schedule("0 16 * * *", () => {
+  clearMarketData();
+  console.log(`[${new Date().toISOString()}] Daily market data cleanup: flushed Redis.`);
 });
+
+// ---------------------------------------------------------------
+// GET /api/nifty50-strategy
+// Simple version: live ticks + tier weights + tiers, straight from
+// Redis. Zero Fyers API calls for this endpoint (LTP/volume/open etc.
+// and the tier data are all in-memory/Redis). No VWAP, no MA50.
+// ---------------------------------------------------------------
+app.get('/api/nifty50-strategy', async (req, res) => {
+  try {
+    const allStocks = await getAllStocks();
+
+    const { STOCK_WEIGHTS, SYMBOL_METADATA } = fyersSocketClient;
+    const weights = { ...STOCK_WEIGHTS };
+    const tiers = Object.fromEntries(
+      Object.keys(allStocks).map(sym => {
+        const meta = SYMBOL_METADATA[sym] || { tier: 0 };
+        return [sym, meta.tier];
+      })
+    );
+
+    res.json({
+      timestamp: new Date().toISOString(),
+      stocks: allStocks,
+      weights,
+      tiers
+    });
+  } catch (err) {
+    console.error('Nifty strategy endpoint error:', err);
+    res.status(500).json({ error: 'Failed to fetch strategy data' });
+  }
+});
+
 
 app.listen(PORT, () => {
   console.log(`Fyers backend running on http://localhost:${PORT}`);
   console.log(`Login at: http://localhost:${PORT}/auth/manual`);
+  console.log("🔗 Connecting to Fyers Data Socket for real-time Nifty 50 data...");
+
+  fyersSocketClient.connect();
+  console.log("✅ Fyers Data Socket connection initiated");
 });
+
+// app.listen(PORT, () => {
+//   console.log(`Fyers backend running on http://localhost:${PORT}`);
+//   console.log(`Login at: http://localhost:${PORT}/auth/manual`);
+// });
+//   console.log(`Fyers backend running on http://localhost:${PORT}`);
+//   console.log(`Login at: http://localhost:${PORT}/auth/manual`);
+//   console.log("🔗 Connecting to Fyers Data Socket for real-time Nifty 50 data...");
+
+//   // WebSocket connection for real-time Nifty data
+//   fyersSocketClient.connect();
+//   console.log('✅ Fyers Data Socket connection initiated');
+// })

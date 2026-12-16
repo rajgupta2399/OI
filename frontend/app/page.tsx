@@ -5,7 +5,7 @@ import {
   OiAndChangeChart,
   OiChangeOnlyChart,
   DeltaChart,
-  // SmartFlowSignalChart,
+  SmartFlowSignalChart,
   ChartRow,
   DeltaRow,
   ExposureRow,
@@ -13,8 +13,15 @@ import {
 import { WallProfileChart } from "./WallProfileChart";
 import { MarketStructureChart } from "./MarketStructureChart";
 import { TrapDetectorChart } from "./TrapDetectorChart";
-import MorningBiasHub from "./MorningBiasHub";
 import { GexDexWallChart } from "./GexDexWallChart";
+import NiftyWeightStrategyChart from "./NiftyWeightStrategyChart";
+import MorningBiasHub from "./MorningBiasHub";
+import { StrikeScanner } from "./StrikeScanner";
+import { MarketDepthView } from "./MarketDepthView";
+// import NiftyPowerGauge from "./NiftyPowerGauge";
+// NEW: tabbed Nifty 50 / Top 15 / 2nd Tier watchlist with per-tier sentiment
+import NiftyStockTabs from "./NiftyStockTabs";
+import { SimpleWallProfileChart } from "./SimpleWallProfileChart";
 
 const BACKEND_URL =
   process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
@@ -196,6 +203,8 @@ export default function Home() {
     peDelta: number | null;
     ceGamma: number | null;
     peGamma: number | null;
+    ceOptDelta: number | null;
+    peOptDelta: number | null;
     ceIv: number | null;
     peIv: number | null;
   };
@@ -211,6 +220,8 @@ export default function Home() {
       peDelta: null,
       ceGamma: null,
       peGamma: null,
+      ceOptDelta: null,
+      peOptDelta: null,
       ceIv: null,
       peIv: null,
     };
@@ -222,12 +233,14 @@ export default function Home() {
       e.ceOich = row.oich ?? null;
       e.ceDelta = delta;
       e.ceGamma = row.greeks?.gamma ?? null;
+      e.ceOptDelta = row.greeks?.delta ?? null;
       e.ceIv = row.greeks?.iv ?? null;
     } else {
       e.peOi = row.oi ?? null;
       e.peOich = row.oich ?? null;
       e.peDelta = delta;
       e.peGamma = row.greeks?.gamma ?? null;
+      e.peOptDelta = row.greeks?.delta ?? null;
       e.peIv = row.greeks?.iv ?? null;
     }
     byStrike.set(row.strike_price, e);
@@ -388,31 +401,54 @@ export default function Home() {
 
 
 
-            <WallProfileChart
+            {/* <WallProfileChart
+              allHistory={historyRef.current}
+              currentOi={latestSnap?.oi || {}}
+              rows={chartRows}
+              spotPrice={spotPrice}
+              atmStrike={atmStrike}
+            /> */}
+
+            <SimpleWallProfileChart
               allHistory={historyRef.current}
               currentOi={latestSnap?.oi || {}}
               spotPrice={spotPrice}
               atmStrike={atmStrike}
             />
-
-            <TrapDetectorChart
-              allHistory={historyRef.current}
-              atmStrike={atmStrike}
-              spotPrice={spotPrice}
-            />
-
             <GexDexWallChart
               rows={chartRows}
               allHistory={historyRef.current}
               atmStrike={atmStrike}
               spotPrice={spotPrice}
             />
-            
+
+            {/* NEW: option-buying strike scanner — picks CE/PE from the OI
+                wall, then ranks candidates against the 4-check checklist. */}
+            {/* {data && (
+              <StrikeScanner
+                data={data}
+                spotPrice={spotPrice}
+                atmStrike={atmStrike}
+              />
+            )} */}
+
+
+            <NiftyWeightStrategyChart />
+
+            <TrapDetectorChart
+              allHistory={historyRef.current}
+              atmStrike={atmStrike}
+              spotPrice={spotPrice}
+            />
             <OiAndChangeChart
               rows={chartRows}
               spotPrice={spotPrice}
               atmStrike={atmStrike}
             />
+
+
+            {/* <NiftyPowerGauge /> */}
+            {/* <NiftyStockTabs /> */}
 
             {/* <MorningBiasHub
               allHistory={historyRef.current}
@@ -438,6 +474,16 @@ export default function Home() {
               rows={chartRows}
               spotPrice={spotPrice}
               atmStrike={atmStrike}
+            /> */}
+
+
+
+            {/* NEW: tabbed Nifty 50 / Top 15 / 2nd Tier watchlist with
+                per-tier sentiment badges (see NiftyStockTabs.tsx). */}
+
+            {/* <MarketDepthView
+              data={data}
+              spotPrice={spotPrice}
             /> */}
 
             {/* <OiChangeOnlyChart
